@@ -27,7 +27,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     // En Boot 4 el driver ya NO viene por el starter de JPA: hay que declararlo.
     runtimeOnly("org.postgresql:postgresql")
-    implementation("org.springframework.boot:spring-boot-starter-data-redis")
+    // Redis NO va acá: este servicio no lo usa. Con el starter, el indicador de
+    // salud de Redis se activa solo y /actuator/health devuelve 503 en cualquier
+    // maquina sin un Redis local. El que lee el Redis de la catedra es el
+    // servicio de catalogo.
     implementation("org.liquibase:liquibase-core")
     // En Boot 4 la autoconfiguracion de Liquibase vive en su propio modulo.
     // Con solo liquibase-core la app levanta pero NO aplica nada.

@@ -4,7 +4,7 @@ Sistema que maneja los turnos y reservas
 ## Stack
 
 Java 25 · Spring Boot 4.1.1 · Gradle 9.6.0 · PostgreSQL 16 · Liquibase ·
-spring-kafka · spring-data-redis · JPA/Hibernate · springdoc
+spring-kafka · JPA/Hibernate · springdoc
 
 ## Arquitectura
 

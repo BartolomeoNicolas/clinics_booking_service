@@ -145,10 +145,6 @@ spring:
     # no crea ninguna tabla.
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.xml
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
 
 # Secretos locales. La validacion (@NotBlank) hace que falte uno rompa el arranque.
 clinics:
@@ -189,10 +185,6 @@ spring:
     open-in-view: false
   liquibase:
     enabled: false
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
 
 clinics:
   local:
