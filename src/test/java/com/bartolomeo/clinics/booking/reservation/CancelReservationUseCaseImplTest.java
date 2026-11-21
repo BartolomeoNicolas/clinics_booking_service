@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.bartolomeo.clinics.booking.catedra.domain.ports.out.CatedraAppointmentsPort;
 import com.bartolomeo.clinics.booking.reservation.application.exception.InvalidReservationTransitionException;
 import com.bartolomeo.clinics.booking.reservation.application.exception.ReservationProcessNotFoundException;
+import com.bartolomeo.clinics.booking.reservation.application.service.ReservationRegistrar;
 import com.bartolomeo.clinics.booking.reservation.application.service.ReservationTransitions;
 import com.bartolomeo.clinics.booking.reservation.application.usecases.CancelReservationUseCaseImpl;
 import com.bartolomeo.clinics.booking.reservation.domain.model.ReservationProcess;
@@ -46,12 +47,14 @@ class CancelReservationUseCaseImplTest {
     private final ReservationProcessRepository repository = mock(ReservationProcessRepository.class);
     private final CatedraAppointmentsPort catedra = mock(CatedraAppointmentsPort.class);
     private final GetUserUseCase getUser = mock(GetUserUseCase.class);
+    private final ReservationRegistrar registrar = mock(ReservationRegistrar.class);
 
     private final CancelReservationUseCaseImpl useCase = new CancelReservationUseCaseImpl(
             repository,
             catedra,
             getUser,
             new ReservationTransitions(),
+            registrar,
             Clock.fixed(AHORA, ZoneOffset.UTC));
 
     private static ReservationProcess proceso(Long userId, ReservationState estado) {
@@ -81,6 +84,20 @@ class CancelReservationUseCaseImplTest {
         assertThat(cancelado.state()).isEqualTo(ReservationState.CANCELLED);
         verify(catedra).cancelAppointment("process-a92b47d0", "Cambio de planes");
         verify(repository).save(any(ReservationProcess.class));
+    }
+
+    @Test
+    @DisplayName("deja cancelada la fila de la reserva, no solo el proceso")
+    void dejaCanceladaLaFilaDeLaReserva() {
+        when(repository.findById(7L))
+                .thenReturn(Optional.of(proceso(42L, ReservationState.CONFIRMED)));
+
+        useCase.cancel(7L, "nbartolomeo", "Cambio de planes");
+
+        // Sin esto la reserva queda diciendo CONFIRMED para siempre: la catedra no
+        // avisa la cancelacion que le pedimos nosotros, y el barrido no repara una
+        // fila cuyo proceso ya esta cerrado.
+        verify(registrar).registraCancelacion(any(ReservationProcess.class));
     }
 
     @Test

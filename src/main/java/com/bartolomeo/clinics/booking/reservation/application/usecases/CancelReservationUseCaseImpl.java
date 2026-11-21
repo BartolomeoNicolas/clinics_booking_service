@@ -3,6 +3,7 @@ package com.bartolomeo.clinics.booking.reservation.application.usecases;
 import com.bartolomeo.clinics.booking.catedra.domain.ports.out.CatedraAppointmentsPort;
 import com.bartolomeo.clinics.booking.reservation.application.exception.InvalidReservationTransitionException;
 import com.bartolomeo.clinics.booking.reservation.application.exception.ReservationProcessNotFoundException;
+import com.bartolomeo.clinics.booking.reservation.application.service.ReservationRegistrar;
 import com.bartolomeo.clinics.booking.reservation.application.service.ReservationTransitions;
 import com.bartolomeo.clinics.booking.reservation.domain.model.ReservationEvent;
 import com.bartolomeo.clinics.booking.reservation.domain.model.ReservationProcess;
@@ -40,6 +41,7 @@ public class CancelReservationUseCaseImpl implements CancelReservationUseCase {
     private final CatedraAppointmentsPort catedra;
     private final GetUserUseCase getUser;
     private final ReservationTransitions transitions;
+    private final ReservationRegistrar registrar;
     private final Clock clock;
 
     @Override
@@ -78,6 +80,14 @@ public class CancelReservationUseCaseImpl implements CancelReservationUseCase {
         // cancelada, devuelve el estado actual en vez de fallar.
         catedra.cancelAppointment(proceso.catedraProcessId(), reason);
 
-        return repository.save(nuevo.get());
+        ReservationProcess cancelado = repository.save(nuevo.get());
+
+        // La fila de la reserva (la que dice que hay un turno confirmado) tiene que
+        // quedar cancelada también. Si no, queda diciendo CONFIRMED para siempre: la
+        // cátedra no avisa la cancelación que le pedimos nosotros, y el barrido no
+        // la repara porque un proceso cancelado ya es un estado cerrado.
+        registrar.registraCancelacion(cancelado);
+
+        return cancelado;
     }
 }
