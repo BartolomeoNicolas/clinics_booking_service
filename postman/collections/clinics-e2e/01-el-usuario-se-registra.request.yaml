@@ -23,14 +23,16 @@ scripts:
   - type: afterResponse
     language: text/javascript
     code: |-
-      // 201 es el camino normal. 409 es que el login ya existe de una corrida
-      // anterior: tambien es correcto, porque el objetivo es que el usuario
-      // quede con su id, no volver a crearlo.
-      pm.test('el usuario queda registrado', function () {
-        pm.expect([201, 409]).to.include(pm.response.code);
+      // La primera corrida crea el usuario (201). Las siguientes encuentran el
+      // login tomado (409): no es un error de la prueba, es la unicidad del
+      // login funcionando. Las dos cosas se comprueban.
+      const codigo = pm.response.code;
+
+      pm.test('el registro responde 201 o 409', function () {
+        pm.expect([201, 409]).to.include(codigo);
       });
 
-      if (pm.response.code === 201) {
+      if (codigo === 201) {
         pm.test('la respuesta trae el id del usuario', function () {
           pm.expect(pm.response.json().id).to.be.a('number');
         });
@@ -38,6 +40,14 @@ scripts:
           pm.expect(pm.response.json().authorities).to.include('ROLE_USER');
         });
         pm.test('la respuesta no trae el hash de la contrasena', function () {
+          pm.expect(pm.response.text()).to.not.include('passwordHash');
+        });
+      } else {
+        pm.test('el login ya esta tomado, con el codigo del contrato', function () {
+          pm.expect(pm.response.json().code).to.eql('login-already-taken');
+          pm.expect(pm.response.json().status).to.eql(409);
+        });
+        pm.test('la respuesta no filtra el hash de la contrasena', function () {
           pm.expect(pm.response.text()).to.not.include('passwordHash');
         });
       }
