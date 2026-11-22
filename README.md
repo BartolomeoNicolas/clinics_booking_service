@@ -160,23 +160,24 @@ O importarla en la app de Postman (File → Import) y darle Run Collection.
 ### Para la app de Postman
 
 La app importa el formato **v2.1**, no el v3 que viven en el repo. El script
-`scripts/postman-export-v21.py` genera la copia:
+`scripts/postman-export-v21.py` genera las dos copias:
 
 ```bash
 python3 scripts/postman-export-v21.py
-# -> postman/clinics-e2e.postman_collection.json
+# -> postman/clinics-e2e.postman_collection.json   (la colección)
+# -> postman/local.postman_environment.json         (el entorno)
 ```
 
-Ese JSON se arrastra a la app (Postman → **Import** → arrástralo, o *Import*
-→ *Upload file*). Después:
+En la app, **Import** → *Upload file* → los dos archivos (o arrastralos a la
+ventana). Después:
 
-1. **Importá también el entorno**: `postman/environments/local.environment.yaml`.
-   Si el entorno no está, las variables como `{{booking_url}}` quedan sin
-   resolver y todas las peticiones fallan.
-2. Elegí el entorno `Local` en el desplegable de arriba a la derecha.
-3. Dale **Run Collection**.
+1. Elegí el entorno **Local** en el desplegable de arriba a la derecha.
+2. Dale **Run Collection**.
 
-El JSON generado es un derivado: no se versiona. Si tocás un archivo v3,
+El entorno es obligatorio: sin él las variables como `{{booking_url}}` quedan
+sin resolver y todas las peticiones fallan.
+
+Los dos JSON generados son derivados: no se versionan. Si tocás un archivo v3,
 volvé a correr el script para tener la app al día.
 
 Qué cubre, en orden:

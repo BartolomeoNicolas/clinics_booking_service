@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
 """
-Genera la coleccion en formato v2.1 (el que importa la app de Postman) a
-partir de los archivos v3 que viven en postman/collections/.
+Genera la coleccion y el entorno en formato v2.1 (el que importa la app de
+Postman) a partir de los archivos v3 que viven en postman/.
 
 Los archivos v3 son la fuente de la verdad: se editan ahi, se revisan en el
-diff y se corren con `postman collection run`. Este script solo genera la
-copia que se arrastra a la app.
+diff y se corren con `postman collection run`. Este script solo genera las
+copias que se arrastran a la app.
 
     python3 scripts/postman-export-v21.py
     # -> postman/clinics-e2e.postman_collection.json
+    # -> postman/local.postman_environment.json
 
-El archivo generado no se versiona: es un derivado.
+Los dos archivos generados no se versionan: son derivados.
 """
 
 import json
 import pathlib
 import sys
 import uuid
+from datetime import datetime, timezone
 
 import yaml
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 COLECCION = RAIZ / "postman" / "collections" / "clinics-e2e"
+ENTORNO = RAIZ / "postman" / "environments" / "local.environment.yaml"
 SALIDA = RAIZ / "postman" / "clinics-e2e.postman_collection.json"
+SALIDA_ENTORNO = RAIZ / "postman" / "local.postman_environment.json"
 
 # Los tipos de script de v3 y a que evento de v2.1 corresponde. En las
 # peticiones el tipo va pelado ("afterResponse"); en la definicion de la
@@ -129,6 +133,32 @@ def peticion_v21(archivo):
     return item
 
 
+def entorno_v21():
+    """El entorno v3 (YAML) al formato v2.1 (JSON), que es el que acepta la
+    app de Postman al importar."""
+    if not ENTORNO.is_file():
+        return None
+
+    dato = leer(ENTORNO)
+    valores = []
+    for valor in dato.get("values") or []:
+        valores.append({
+            "key": valor.get("key"),
+            "value": str(valor.get("value", "")),
+            "type": valor.get("type", "default"),
+            "enabled": bool(valor.get("enabled", True)),
+        })
+
+    return {
+        "id": str(uuid.uuid4()),
+        "name": dato.get("name", "Local"),
+        "values": valores,
+        "_postman_variable_scope": "environment",
+        "_postman_exported_at": datetime.now(timezone.utc).isoformat(),
+        "_postman_exported_using": "clinics_booking_service/scripts/postman-export-v21.py",
+    }
+
+
 def main():
     if not COLECCION.is_dir():
         print(f"No se encuentra la coleccion en {COLECCION}", file=sys.stderr)
@@ -172,6 +202,15 @@ def main():
         f.write("\n")
 
     print(f"Generada {SALIDA.relative_to(RAIZ)} con {len(coleccion['item'])} peticiones")
+
+    entorno = entorno_v21()
+    if entorno is not None:
+        with SALIDA_ENTORNO.open("w", encoding="utf-8") as f:
+            json.dump(entorno, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        print(f"Generada {SALIDA_ENTORNO.relative_to(RAIZ)} con "
+              f"{len(entorno['values'])} variables")
+
     return 0
 
 

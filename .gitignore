@@ -46,6 +46,7 @@ secrets/
 .config/
 
 # --- Postman ---
-# El v2.1 es un derivado: la fuente son los archivos v3 de postman/collections.
-# Se genera con scripts/postman-export-v21.py
+# Los v2.1 son derivados: la fuente son los archivos v3 de postman/.
+# Se generan con scripts/postman-export-v21.py
 postman/clinics-e2e.postman_collection.json
+postman/local.postman_environment.json
