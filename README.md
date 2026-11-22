@@ -129,6 +129,61 @@ La suite corre **sin la red de la cátedra**: lo que no se puede probar sin la V
 real de lectura sobre `catedra:sync:*`— queda como evidencia local con Redis y un ACL
 equivalente, y está escrito como tal en el README del servicio de catálogo.
 
+## El camino completo, con Postman
+
+La suite de JUnit corre **sin** la cátedra: los dobles de prueba responden lo que el
+contrato dice. Contra la cátedra real, lo que se necesita es otra cosa: que el camino
+entero ande de punta a punta, con los eventos de Kafka de por medio.
+
+Eso es lo que hace la colección de Postman, en `postman/`:
+
+```
+postman/
+├── collections/clinics-e2e/     los 11 pasos, con sus aserciones
+└── environments/local.environment.yaml
+```
+
+```bash
+./scripts/postman-e2e.sh
+```
+
+Sale el resultado paso por paso y el código de salida es el de las aserciones: 0 si
+todo anduvo, distinto de 0 si alguna falló. Se puede correr también a mano:
+
+```bash
+postman collection run postman/collections/clinics-e2e \
+  -e postman/environments/local.environment.yaml
+```
+
+O importarla en la app de Postman (File → Import) y darle Run Collection.
+
+Qué cubre, en orden:
+
+| # | Paso | Qué comprueba |
+|---|---|---|
+| 1 | el usuario se registra | el id lo genera la base, y el hash de la contraseña no sale |
+| 2 | inicia sesión | el token dice quién es, para qué APIs sirve y no lleva datos sensibles |
+| 3 | el catálogo (lo sirve el sync) | el mismo token abre los dos servicios; el catálogo viene paginado y sin profesionales deshabilitados |
+| 4 | la disponibilidad | hay turnos, con fecha y horario, ordenados |
+| 5 | crea la reserva | devuelve 201, la cátedra da su identificador de proceso y su vigencia |
+| 6 | la cátedra pide el teléfono | el proceso queda esperando el teléfono |
+| 7 | manda el teléfono | se acepta cuando la cátedra pidió el teléfono (antes responde 409 y no deja rastro, así que reintenta) |
+| 8 | espera la confirmación | la cátedra confirma por Kafka y el proceso llega a `CONFIRMED` |
+| 9 | lista sus reservas | la lista viene paginada e incluye la reserva propia |
+| 10 | cancela la reserva | el proceso queda `CANCELLED` |
+| 11 | una reserva de otro usuario | responde 404 y no revela en qué estado está |
+
+Dos cosas que hay que saber antes de correrla:
+
+- **Los pasos 7 y 8 esperan a la cátedra.** El 7 reintenta hasta que llegue el pedido de
+  teléfono (que viene por Kafka) y el 8 espera la confirmación. Ninguno de los dos se puede
+  disparar desde afuera.
+- **`other_process_id` tiene que apuntar a un proceso de otro usuario.** Es lo que permite
+  comprobar el aislamiento. En esta máquina vale `1`, que es de otra cuenta.
+
+Para correrla hacen falta los dos servicios levantados: el de reservas en `:8099` y el de
+catálogo en `:8098`.
+
 ## Requisitos
 
 - JDK 25. En esta máquina: `~/Facultad/android-studio/jbr` (el Java del sistema es 21).

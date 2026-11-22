@@ -1,0 +1,23 @@
+$kind: http-request
+name: '11 · una reserva de otro usuario no existe'
+method: GET
+url: '{{booking_url}}/api/reservations/{{other_process_id}}'
+order: 11000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // 404 y no 403. Confirmar que el proceso existe ya seria filtrar
+      // informacion sobre las reservas de otro, asi que la respuesta es la
+      // misma que si el proceso no existiera.
+      pm.test('responde 404', function () {
+        pm.expect(pm.response.code).to.eql(404);
+      });
+      pm.test('con el codigo de error del contrato', function () {
+        pm.expect(pm.response.json().code).to.eql('not-found');
+      });
+      pm.test('sin revelar en que estado esta', function () {
+        pm.expect(pm.response.text()).to.not.include('CONFIRMED');
+        pm.expect(pm.response.text()).to.not.include('CANCELLED');
+        pm.expect(pm.response.text()).to.not.include('PHONE_SUBMITTED');
+      });

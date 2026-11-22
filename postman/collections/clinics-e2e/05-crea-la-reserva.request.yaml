@@ -1,0 +1,42 @@
+$kind: http-request
+name: '05 · crea la reserva'
+method: POST
+url: '{{booking_url}}/api/reservations'
+order: 5000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Idempotency-Key
+    value: '{{idempotency_key}}'
+body:
+  type: json
+  content: |-
+    {
+      "professionalId": {{professional_id}},
+      "date": "{{slot_date}}",
+      "startTime": "{{slot_start}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('devuelve 201', function () {
+        pm.expect(pm.response.code).to.eql(201);
+      });
+
+      const proceso = pm.response.json();
+      pm.test('la reserva queda esperando el telefono', function () {
+        pm.expect(proceso.state).to.eql('WAITING_FOR_PHONE');
+      });
+      pm.test('la catedra devolvio su identificador de proceso', function () {
+        pm.expect(proceso.reservationProcessId).to.be.a('string');
+        pm.expect(proceso.reservationProcessId).to.match(/^process-/);
+      });
+      pm.test('la vigencia la decide la catedra', function () {
+        pm.expect(proceso.expiresAt).to.be.a('string');
+      });
+      pm.test('el proceso tiene id propio nuestro', function () {
+        pm.expect(proceso.processId).to.be.a('number');
+      });
+
+      pm.collectionVariables.set('process_id', proceso.processId);

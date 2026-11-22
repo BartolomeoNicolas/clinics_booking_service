@@ -1,0 +1,84 @@
+$kind: http-request
+name: '07 · manda el telefono'
+method: POST
+url: '{{booking_url}}/api/reservations/{{process_id}}/phone'
+order: 7000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "phoneNumber": "{{phone}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // La catedra pide el telefono por Kafka. Puede que ese pedido todavia no
+      // haya llegado cuando se manda el telefono: en ese caso el servicio
+      // responde 409, porque sin la referencia al pedido el mensaje saldria
+      // sin saber a que contesta.
+      //
+      // El 409 no deja rastro (se lanza antes de publicar nada), asi que se
+      // puede reintentar sin miedo. Esta peticion es el primer intento; si la
+      // catedra todavia no pidio el telefono, se sigue esperando.
+      const MAX_INTENTOS = 30;
+      const ESPERA_MS = 1000;
+
+      const finish = (typeof done === 'function') ? done : function () {};
+
+      const ENVIAR = {
+        url: pm.environment.get('booking_url') +
+            '/api/reservations/' + pm.collectionVariables.get('process_id') + '/phone',
+        method: 'POST',
+        header: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + pm.collectionVariables.get('token')
+        },
+        body: {
+          mode: 'raw',
+          raw: JSON.stringify({ phoneNumber: pm.environment.get('phone') })
+        }
+      };
+
+      function intentar(intento, res) {
+        const estado = res.code === 200 ? res.json().state : null;
+
+        if (estado === 'PHONE_SUBMITTED') {
+          pm.test('el telefono se acepta cuando la catedra lo pidio', function () {
+            pm.expect(res.code).to.eql(200);
+          });
+          pm.test('el proceso queda con el telefono enviado', function () {
+            pm.expect(estado).to.eql('PHONE_SUBMITTED');
+          });
+          pm.test('la reserva es la misma que se creo', function () {
+            pm.expect(res.json().processId)
+                .to.eql(pm.collectionVariables.get('process_id'));
+          });
+          return finish();
+        }
+
+        if (intento + 1 >= MAX_INTENTOS) {
+          pm.test('el telefono se acepta cuando la catedra lo pidio', function () {
+            pm.expect.fail('despues de ' + MAX_INTENTOS + ' intentos la peticion respondio ' +
+                res.code + ' y el estado era ' + estado);
+          });
+          return finish();
+        }
+
+        setTimeout(function () {
+          pm.sendRequest(ENVIAR, function (error, nuevo) {
+            if (error || !nuevo) {
+              pm.test('el telefono se acepta cuando la catedra lo pidio', function () {
+                pm.expect.fail('no se pudo reintentar: ' + (error ? error.message : 'sin respuesta'));
+              });
+              return finish();
+            }
+            intentar(intento + 1, nuevo);
+          });
+        }, ESPERA_MS);
+      }
+
+      intentar(0, pm.response);

@@ -1,0 +1,26 @@
+$kind: http-request
+name: '03 · el catalogo (lo sirve el sync)'
+method: GET
+url: '{{catalog_url}}/api/catalog/professionals'
+order: 3000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('el mismo token abre el catalogo', function () {
+        pm.expect(pm.response.code).to.eql(200);
+      });
+
+      const cuerpo = pm.response.json();
+      pm.test('el catalogo trae profesionales', function () {
+        pm.expect(cuerpo.items.length).to.be.above(0);
+      });
+      pm.test('viene paginado', function () {
+        pm.expect(cuerpo).to.have.property('totalElements');
+        pm.expect(cuerpo).to.have.property('totalPages');
+        pm.expect(cuerpo.size).to.be.a('number');
+      });
+      pm.test('los profesionales deshabilitados no se ofrecen', function () {
+        const deshabilitados = cuerpo.items.filter(p => !p.enabled);
+        pm.expect(deshabilitados).to.have.lengthOf(0);
+      });

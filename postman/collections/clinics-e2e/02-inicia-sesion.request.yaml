@@ -1,0 +1,55 @@
+$kind: http-request
+name: '02 · inicia sesion'
+method: POST
+url: '{{booking_url}}/api/auth/login'
+order: 2000
+auth:
+  type: noauth
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "login": "{{app_login}}",
+      "password": "{{app_password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('devuelve 200', function () {
+        pm.expect(pm.response.code).to.eql(200);
+      });
+
+      const token = pm.response.json().id_token;
+      pm.test('devuelve un token', function () {
+        pm.expect(token).to.be.a('string');
+      });
+      pm.collectionVariables.set('token', token);
+
+      // El token es un JWT: tres partes separadas por punto. La segunda es el
+      // payload en base64 y va SIN cifrar, cualquiera que lo tenga lo puede
+      // leer. Por eso solo lleva identificadores y permisos, nunca datos
+      // sensibles.
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        pm.test('el token dice quien es el usuario', function () {
+          pm.expect(payload.sub).to.eql(pm.environment.get('app_login'));
+        });
+        pm.test('el token sirve para las dos APIs', function () {
+          pm.expect(payload.aud).to.eql('clinics');
+        });
+        pm.test('el token no lleva datos sensibles', function () {
+          const claves = Object.keys(payload);
+          pm.expect(claves).to.not.include('password');
+          pm.expect(claves).to.not.include('passwordHash');
+          pm.expect(claves).to.not.include('phone');
+        });
+      } catch (e) {
+        // Si el payload no se puede decodificar, el token no serviria igual.
+        pm.test('el token es un JWT legible', function () {
+          pm.expect.fail('no se pudo leer el payload: ' + e.message);
+        });
+      }

@@ -1,0 +1,66 @@
+$kind: collection
+name: Clinics E2E
+description: |-
+  El camino completo de una reserva, de punta a punta, contra los servicios
+  de verdad: la app se registra, inicia sesion, ve el catalogo, ve la
+  disponibilidad, reserva un turno, manda el telefono, espera la confirmacion
+  de la catedra, lista sus reservas y las cancela.
+
+  Corre en orden: cada peticion deja en una variable lo que la siguiente
+  necesita (el token, el proceso, el turno elegido).
+
+  Los dos pasos que dependen de Kafka (la catedra avisa que pide el telefono
+  y despues que confirma) no se pueden disparar desde aca: los dispara la
+  catedra. Las peticiones que los cubren solo esperan el estado.
+
+  Para correrla:
+    postman collection run postman/collections/clinics-e2e \
+      -e postman/environments/local.environment.yaml
+
+  O importala en la app de Postman (File > Import) y dale Run Collection.
+variables:
+  - key: token
+    value: ''
+    description: Lo deja el paso de login.
+  - key: process_id
+    value: ''
+    description: Lo deja el paso de crear la reserva.
+  - key: idempotency_key
+    value: ''
+    description: Se genera en cada corrida.
+  - key: date_from
+    value: ''
+    description: 'Se calcula en cada corrida: manana.'
+  - key: date_to
+    value: ''
+    description: 'Se calcula en cada corrida: dentro de dos semanas.'
+  - key: slot_date
+    value: ''
+    description: 'Lo deja el paso de disponibilidad: el primer turno libre.'
+  - key: slot_start
+    value: ''
+    description: 'Lo deja el paso de disponibilidad: la hora del primer turno libre.'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{token}}'
+scripts:
+  - type: http:beforeRequest
+    language: text/javascript
+    code: |-
+      // Las fechas se calculan en cada corrida: la disponibilidad siempre
+      // empieza manana y dura dos semanas. Si estan escritas a mano, la
+      // coleccion deja de servir al dia siguiente.
+      const dia = (d) => d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0');
+
+      const hoy = new Date();
+      pm.collectionVariables.set('date_from', dia(new Date(hoy.getTime() + 86400000)));
+      pm.collectionVariables.set('date_to', dia(new Date(hoy.getTime() + 14 * 86400000)));
+
+      // La clave de idempotencia tiene que ser nueva en cada corrida: si se
+      // repitiera, el servicio devolveria la reserva anterior en vez de crear
+      // una nueva.
+      pm.collectionVariables.set('idempotency_key', 'e2e-' + Date.now());
