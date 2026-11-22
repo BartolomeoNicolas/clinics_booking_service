@@ -54,8 +54,10 @@ scripts:
             pm.expect(estado).to.eql('PHONE_SUBMITTED');
           });
           pm.test('la reserva es la misma que se creo', function () {
-            pm.expect(res.json().processId)
-                .to.eql(pm.collectionVariables.get('process_id'));
+            // Se comparan como texto: el runner puede devolver el id como
+            // numero o como cadena segun donde se haya guardado.
+            pm.expect(String(res.json().processId))
+                .to.eql(String(pm.collectionVariables.get('process_id')));
           });
           return finish();
         }

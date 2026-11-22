@@ -157,6 +157,28 @@ postman collection run postman/collections/clinics-e2e \
 
 O importarla en la app de Postman (File → Import) y darle Run Collection.
 
+### Para la app de Postman
+
+La app importa el formato **v2.1**, no el v3 que viven en el repo. El script
+`scripts/postman-export-v21.py` genera la copia:
+
+```bash
+python3 scripts/postman-export-v21.py
+# -> postman/clinics-e2e.postman_collection.json
+```
+
+Ese JSON se arrastra a la app (Postman → **Import** → arrástralo, o *Import*
+→ *Upload file*). Después:
+
+1. **Importá también el entorno**: `postman/environments/local.environment.yaml`.
+   Si el entorno no está, las variables como `{{booking_url}}` quedan sin
+   resolver y todas las peticiones fallan.
+2. Elegí el entorno `Local` en el desplegable de arriba a la derecha.
+3. Dale **Run Collection**.
+
+El JSON generado es un derivado: no se versiona. Si tocás un archivo v3,
+volvé a correr el script para tener la app al día.
+
 Qué cubre, en orden:
 
 | # | Paso | Qué comprueba |

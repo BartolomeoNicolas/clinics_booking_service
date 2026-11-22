@@ -18,11 +18,14 @@ scripts:
         pm.expect(cuerpo.page).to.be.a('number');
       });
       pm.test('incluye la reserva que acabamos de hacer', function () {
-        const ids = cuerpo.content.map(r => r.processId);
-        pm.expect(ids).to.include(pm.collectionVariables.get('process_id'));
+        // Se comparan como texto: el runner puede devolver el id como numero
+        // o como cadena segun donde se haya guardado.
+        const id = String(pm.collectionVariables.get('process_id'));
+        const ids = cuerpo.content.map(r => String(r.processId));
+        pm.expect(ids).to.include(id);
       });
       pm.test('la reserva de la lista esta confirmada', function () {
-        const propia = cuerpo.content.find(
-          r => r.processId == pm.collectionVariables.get('process_id'));
+        const id = String(pm.collectionVariables.get('process_id'));
+        const propia = cuerpo.content.find(r => String(r.processId) === id);
         pm.expect(propia.state).to.eql('CONFIRMED');
       });
