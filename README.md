@@ -121,9 +121,15 @@ atendiendo: un proceso sin reconciliar se reconcilia en el próximo barrido.
 | 7 · reserva que expira sin completar la información | `ReservationFlowIntegrationTest` |
 | 8 · consulta y cancelación propias, sin acceso cruzado | `ReservationIsolationIntegrationTest` |
 | 9 · procesamiento idempotente de un mensaje duplicado | `ReservationFlowIntegrationTest` |
-| 10 · rechazo de accesos no autenticados | `ReservationIsolationIntegrationTest` |
-| 12 · separación efectiva de datos entre los dos servicios | la estructura de contextos y `CatalogContextStructureTest` |
-| 14 · un reinicio con operaciones pendientes converge | `ReconciliationAfterRestartIntegrationTest` |
+| 10 · separación efectiva de datos entre los dos servicios | la estructura de contextos y `CatalogContextStructureTest` |
+| 11 · rechazo de accesos no autenticados o no autorizados | `ReservationIsolationIntegrationTest` y `SecurityLimitsTest` (en el servicio de catálogo) |
+| 12 · pruebas automatizadas de los comportamientos principales | toda la suite de este servicio |
+
+Además, y no está en la lista del §11 pero es un comportamiento que el enunciado pide sostener:
+
+| Comportamiento | Dónde se prueba |
+|---|---|
+| un reinicio con operaciones pendientes converge | `ReconciliationAfterRestartIntegrationTest` |
 
 La suite corre **sin la red de la cátedra**: lo que no se puede probar sin la VPN —el ACL
 real de lectura sobre `catedra:sync:*`— queda como evidencia local con Redis y un ACL
