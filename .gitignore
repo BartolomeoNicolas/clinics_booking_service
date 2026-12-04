@@ -44,3 +44,9 @@ secrets/
 
 # Directorio canónico de secretos, por si alguien lo crea dentro del repo.
 .config/
+
+# --- Postman ---
+# Los v2.1 son derivados: la fuente son los archivos v3 de postman/.
+# Se generan con scripts/postman-export-v21.py
+postman/clinics-e2e.postman_collection.json
+postman/local.postman_environment.json

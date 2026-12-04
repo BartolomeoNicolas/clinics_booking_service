@@ -1,0 +1,47 @@
+$kind: http-request
+name: '08 · espera la confirmacion de la catedra'
+method: GET
+url: '{{booking_url}}/api/reservations/{{process_id}}'
+order: 8000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // La confirmacion llega por Kafka: el estado no cambia en el momento de
+      // esta llamada, asi que hay que esperarlo. El consumidor es asincrono.
+      const ESTADO = 'CONFIRMED';
+      const MAX_INTENTOS = 30;
+      const ESPERA_MS = 1000;
+
+      const finish = (typeof done === 'function') ? done : function () {};
+
+      function consultar(intento) {
+        pm.sendRequest({
+          url: pm.environment.get('booking_url') +
+              '/api/reservations/' + pm.collectionVariables.get('process_id'),
+          method: 'GET',
+          header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token') }
+        }, function (error, res) {
+          let estado = null;
+          if (!error && res) {
+            try { estado = JSON.parse(res.text()).state; } catch (e) { estado = null; }
+          }
+
+          if (estado === ESTADO) {
+            pm.test('la catedra confirma la reserva', function () {
+              pm.expect(estado).to.eql(ESTADO);
+            });
+            return finish();
+          }
+          if (intento + 1 >= MAX_INTENTOS) {
+            pm.test('la catedra confirma la reserva', function () {
+              pm.expect.fail('el proceso quedo en ' + estado + ' despues de ' +
+                  MAX_INTENTOS + ' intentos');
+            });
+            return finish();
+          }
+          setTimeout(function () { consultar(intento + 1); }, ESPERA_MS);
+        });
+      }
+
+      consultar(0);

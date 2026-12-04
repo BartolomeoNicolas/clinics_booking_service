@@ -1,0 +1,53 @@
+$kind: http-request
+name: '01 · el usuario se registra'
+method: POST
+url: '{{booking_url}}/api/auth/register'
+order: 1000
+auth:
+  type: noauth
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "login": "{{app_login}}",
+      "password": "{{app_password}}",
+      "firstName": "{{app_first_name}}",
+      "lastName": "{{app_last_name}}",
+      "email": "{{app_email}}",
+      "langKey": "es"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // La primera corrida crea el usuario (201). Las siguientes encuentran el
+      // login tomado (409): no es un error de la prueba, es la unicidad del
+      // login funcionando. Las dos cosas se comprueban.
+      const codigo = pm.response.code;
+
+      pm.test('el registro responde 201 o 409', function () {
+        pm.expect([201, 409]).to.include(codigo);
+      });
+
+      if (codigo === 201) {
+        pm.test('la respuesta trae el id del usuario', function () {
+          pm.expect(pm.response.json().id).to.be.a('number');
+        });
+        pm.test('el usuario es ROLE_USER', function () {
+          pm.expect(pm.response.json().authorities).to.include('ROLE_USER');
+        });
+        pm.test('la respuesta no trae el hash de la contrasena', function () {
+          pm.expect(pm.response.text()).to.not.include('passwordHash');
+        });
+      } else {
+        pm.test('el login ya esta tomado, con el codigo del contrato', function () {
+          pm.expect(pm.response.json().code).to.eql('login-already-taken');
+          pm.expect(pm.response.json().status).to.eql(409);
+        });
+        pm.test('la respuesta no filtra el hash de la contrasena', function () {
+          pm.expect(pm.response.text()).to.not.include('passwordHash');
+        });
+      }

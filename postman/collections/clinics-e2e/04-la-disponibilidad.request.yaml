@@ -1,0 +1,40 @@
+$kind: http-request
+name: '04 · la disponibilidad'
+method: GET
+url: '{{booking_url}}/api/professionals/{{professional_id}}/availability?from={{date_from}}&to={{date_to}}'
+order: 4000
+queryParams:
+  - key: from
+    value: '{{date_from}}'
+  - key: to
+    value: '{{date_to}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('devuelve 200', function () {
+        pm.expect(pm.response.code).to.eql(200);
+      });
+
+      const turnos = pm.response.json();
+      pm.test('hay turnos disponibles', function () {
+        pm.expect(turnos.length).to.be.above(0);
+      });
+      pm.test('cada turno tiene fecha, inicio y fin', function () {
+        turnos.forEach(t => {
+          pm.expect(t).to.have.property('date');
+          pm.expect(t).to.have.property('startTime');
+          pm.expect(t).to.have.property('endTime');
+        });
+      });
+      pm.test('los turnos vienen ordenados', function () {
+        const fechas = turnos.map(t => t.date + ' ' + t.startTime);
+        const ordenadas = [...fechas].sort();
+        pm.expect(fechas).to.eql(ordenadas);
+      });
+
+      // El turno que se va a reservar: el primero disponible.
+      if (turnos.length > 0) {
+        pm.collectionVariables.set('slot_date', turnos[0].date);
+        pm.collectionVariables.set('slot_start', turnos[0].startTime);
+      }

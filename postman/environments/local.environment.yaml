@@ -1,0 +1,52 @@
+name: Local
+values:
+  - key: booking_url
+    value: 'http://localhost:8099'
+    enabled: true
+    type: default
+    description: Servicio de reservas, en la maquina.
+  - key: catalog_url
+    value: 'http://localhost:8098'
+    enabled: true
+    type: default
+    description: Servicio de catalogo, en la maquina.
+  - key: app_login
+    value: 'alumno.e2e'
+    enabled: true
+    type: default
+    description: Login del alumno de la prueba.
+  - key: app_password
+    value: 'Clave-E2E-123'
+    enabled: true
+    type: secret
+    description: Contrasena del alumno de la prueba.
+  - key: app_first_name
+    value: 'Alumno'
+    enabled: true
+    type: default
+    description: Nombre del alumno de la prueba.
+  - key: app_last_name
+    value: 'E2E'
+    enabled: true
+    type: default
+    description: Apellido del alumno de la prueba.
+  - key: app_email
+    value: 'alumno.e2e@ejemplo.edu'
+    enabled: true
+    type: default
+    description: Email del alumno de la prueba.
+  - key: professional_id
+    value: '202'
+    enabled: true
+    type: default
+    description: Profesional habilitado, con agenda semanal.
+  - key: other_process_id
+    value: '1'
+    enabled: true
+    type: default
+    description: 'Un proceso de reserva que es de otro usuario: tiene que existir en la base y ser de otro dueno, para comprobar el aislamiento. En esta maquina vale 1, que es de otra cuenta.'
+  - key: phone
+    value: '+54 9 261-555-1234'
+    enabled: true
+    type: default
+    description: Telefono que se manda a la catedra.

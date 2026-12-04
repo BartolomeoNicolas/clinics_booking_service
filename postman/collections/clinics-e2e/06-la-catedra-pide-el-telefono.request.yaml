@@ -1,0 +1,25 @@
+$kind: http-request
+name: '06 · la catedra pide el telefono'
+method: GET
+url: '{{booking_url}}/api/reservations/{{process_id}}'
+order: 6000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('devuelve 200', function () {
+        pm.expect(pm.response.code).to.eql(200);
+      });
+      pm.test('el proceso espera el telefono', function () {
+        pm.expect(pm.response.json().state).to.eql('WAITING_FOR_PHONE');
+      });
+
+      // Esto NO lo dispara la peticion: lo dispara la catedra, que publica el
+      // evento "AdditionalInformationRequested" en Kafka. Aca no se puede
+      // hacer nada mas que mirar que el proceso quedo en el estado que
+      // corresponde.
+      //
+      // Lo que si se ve, y solo mirando la base, es el request_event_id: el
+      // identificador del evento que pedia el telefono. Es lo que permite
+      // contestarle despues a la catedra diciendo "este telefono responde a
+      // ese pedido".
